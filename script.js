@@ -1239,7 +1239,7 @@
                     <label>Room
                         <select name="room_id" required>
                             <option value="">Select a room</option>
-                            ${activeRooms.map((r) => `<option value="${r.id}">Room ${escapeHtml(r.room_number)} · ${escapeHtml(r.room_type)} · ${money(r.price_per_night)}/night</option>`).join('')}
+                            ${activeRooms.map((r) => `<option value="${r.id}">Room ${escapeHtml(r.room_number)} · ${escapeHtml(r.room_type)}</option>`).join('')}
                         </select>
                     </label>
                     <label>Booking type
