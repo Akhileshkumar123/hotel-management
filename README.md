@@ -18,6 +18,7 @@ A standalone HTML, CSS, and JavaScript hotel management application converted fr
 ```text
 f:\appp\
 ├── index.html
+├── login.html
 ├── style.css
 ├── script.js
 └── README.md
@@ -25,10 +26,8 @@ f:\appp\
 
 ## How to Run
 
-1. Open `index.html` directly in Chrome, Edge, or Firefox (or serve the folder with any static server, e.g. VS Code Live Server on `http://localhost:8080`).
-2. On first launch, either:
-   - Create an administrator account (username 4–50 chars, password 12+ chars), **or**
-   - Click **Use demo admin (`admin` / `Admin@123456`)** to sign in immediately.
+1. Open `login.html` or `index.html` directly in Chrome, Edge, or Firefox (or serve the folder with any static server on `http://localhost:8080`).
+2. Sign in with the default administrator (`admin` / `Admin@123456`), click **Quick demo sign in**, or switch to **Create account** to register a new admin.
 3. Use **Reset demo data** in the sidebar at any time to restore the initial 12 rooms and 5 restaurant menu items.
 
 ## Notes

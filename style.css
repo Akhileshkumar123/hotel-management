@@ -837,6 +837,92 @@ td strong {
     }
 }
 
+/* Enhanced Auth Card (login.html) */
+.login-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    background: #f3f6fa;
+    padding: 4px;
+    border-radius: 9px;
+    margin-bottom: 18px;
+}
+
+.login-tab {
+    border: 0;
+    background: transparent;
+    color: #66748a;
+    border-radius: 7px;
+    padding: 8px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .15s;
+}
+
+.login-tab.active {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 2px 8px rgba(28, 46, 75, .08);
+}
+
+.pw-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.pw-field input {
+    padding-right: 54px;
+}
+
+.pw-toggle {
+    position: absolute;
+    right: 8px;
+    border: 0;
+    background: #f1f4f8;
+    color: #536177;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pw-toggle:hover {
+    background: #e5eaf0;
+}
+
+.login-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11px;
+    color: #66748a;
+}
+
+.remember-check {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 7px !important;
+    font-weight: 600 !important;
+    cursor: pointer;
+}
+
+.remember-check input {
+    width: auto !important;
+    margin: 0;
+}
+
+.login-sub-location {
+    text-align: center;
+    color: #aebbd0;
+    font-size: 11px;
+    margin-top: 6px;
+}
+
 .content-grid {
     display: grid;
     gap: 16px;

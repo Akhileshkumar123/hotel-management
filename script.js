@@ -5,6 +5,8 @@
     const CURRENCY_SYMBOL = '₹';
     const STORAGE_KEY = 'akhilesh_hotel_db_v1';
     const SESSION_KEY = 'akhilesh_hotel_session_v1';
+    const REMEMBER_USER_KEY = 'akhilesh_hotel_remember_user_v1';
+    const FLASH_KEY = 'akhilesh_hotel_flash_v1';
 
     const DEFAULT_ROOM_PRICES = {
         Standard: 2000,
@@ -58,6 +60,7 @@
 
     const uiState = {
         flash: null,
+        authTab: 'login',
         customerSearch: '',
         bookingFilter: 'all',
         reportFrom: '',
@@ -809,12 +812,67 @@
 
     function setFlash(type, message) {
         uiState.flash = { type, message };
+        try {
+            sessionStorage.setItem(FLASH_KEY, JSON.stringify(uiState.flash));
+        } catch (_) {
+            // In-memory fallback already set.
+        }
     }
 
     function consumeFlash() {
-        const current = uiState.flash;
+        let current = uiState.flash;
         uiState.flash = null;
+        try {
+            const raw = sessionStorage.getItem(FLASH_KEY);
+            if (raw) {
+                sessionStorage.removeItem(FLASH_KEY);
+                if (!current) current = JSON.parse(raw);
+            }
+        } catch (_) {
+            // Ignore storage errors.
+        }
         return current;
+    }
+
+    function isLoginStandalonePage() {
+        return Boolean(document.body && document.body.getAttribute('data-page') === 'login');
+    }
+
+    function getRememberedUsername() {
+        try {
+            return localStorage.getItem(REMEMBER_USER_KEY) || '';
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function setRememberedUsername(username) {
+        try {
+            if (username) {
+                localStorage.setItem(REMEMBER_USER_KEY, username);
+            } else {
+                localStorage.removeItem(REMEMBER_USER_KEY);
+            }
+        } catch (_) {
+            // Ignore storage errors.
+        }
+    }
+
+    function goAfterLogin() {
+        if (isLoginStandalonePage()) {
+            window.location.href = 'index.html#dashboard';
+        } else {
+            navigate('dashboard');
+        }
+    }
+
+    function goAfterLogout() {
+        if (!isLoginStandalonePage()) {
+            window.location.href = 'login.html';
+        } else {
+            uiState.authTab = 'login';
+            render();
+        }
     }
 
     function getCurrentRoute() {
@@ -880,35 +938,115 @@
     }
 
     function renderLoginPage(db, flash) {
-        const noAdmin = db.admins.length === 0;
+        const hotel = getHotelSettings(db);
+        const brandInitials = escapeHtml(getHotelInitials(hotel.hotel_name));
+        const activeTab = uiState.authTab || 'login';
+        const rememberedUser = getRememberedUsername();
+
         return `
             <div class="login-body">
                 <div class="login-wrap">
                     <div class="login-brand">
-                        <span class="brand-mark large">AH</span>
-                        <div><strong>Akhilesh</strong><small>HOTEL MANAGEMENT</small></div>
+                        <span class="brand-mark large">${brandInitials}</span>
+                        <div>
+                            <strong>${escapeHtml(hotel.hotel_name)}</strong>
+                            <small>${escapeHtml(hotel.tagline || 'HOTEL MANAGEMENT')}</small>
+                        </div>
                     </div>
-                    <div class="login-card">
-                        <div class="eyebrow">WELCOME BACK</div>
-                        <h1>Admin sign in</h1>
-                        <p class="muted">Sign in to manage your hotel operations.</p>
+                    ${hotel.address ? `<div class="login-sub-location">📍 ${escapeHtml(hotel.address)}</div>` : ''}
+                    <div class="login-card" style="margin-top:16px;">
+                        <div class="login-tabs">
+                            <button type="button" class="login-tab ${activeTab === 'login' ? 'active' : ''} js-auth-tab" data-tab="login">Sign in</button>
+                            <button type="button" class="login-tab ${activeTab === 'register' ? 'active' : ''} js-auth-tab" data-tab="register">Create account</button>
+                            <button type="button" class="login-tab ${activeTab === 'reset' ? 'active' : ''} js-auth-tab" data-tab="reset">Reset password</button>
+                        </div>
                         ${renderFlash(flash)}
-                        <form id="login-form" autocomplete="on">
-                            <label>Username
-                                <input name="username" required maxlength="50" autocomplete="username" autofocus>
-                            </label>
-                            <label>Password
-                                <input type="password" name="password" required autocomplete="current-password">
-                            </label>
-                            <button class="btn primary full" type="submit">Sign in <span>→</span></button>
-                        </form>
-                        <p class="login-help">
-                            ${noAdmin
-                                ? 'First time here? <a href="#setup">Create your administrator account</a> or <button type="button" id="demo-admin-btn">enter with demo admin</button>.'
-                                : 'Demo login: <strong>admin</strong> / <strong>Admin@123456</strong> · <button type="button" id="demo-admin-btn">Quick demo sign in</button> · <button type="button" id="reset-db-btn">Reset demo data</button>'}
-                        </p>
+
+                        ${activeTab === 'login' ? `
+                            <div class="eyebrow">WELCOME BACK</div>
+                            <h1>Admin sign in</h1>
+                            <p class="muted">Sign in to manage rooms, bookings, restaurant &amp; billing.</p>
+                            <form id="login-form" autocomplete="on">
+                                <label>Username
+                                    <input name="username" value="${escapeHtml(rememberedUser)}" required maxlength="50" autocomplete="username" autofocus>
+                                </label>
+                                <label>Password
+                                    <div class="pw-field">
+                                        <input type="password" name="password" required autocomplete="current-password">
+                                        <button type="button" class="pw-toggle js-toggle-pw" aria-label="Show password">Show</button>
+                                    </div>
+                                </label>
+                                <div class="login-row">
+                                    <label class="remember-check">
+                                        <input type="checkbox" name="remember" ${rememberedUser ? 'checked' : ''}> Remember username
+                                    </label>
+                                    <button type="button" class="text-link js-auth-tab" data-tab="reset">Forgot password?</button>
+                                </div>
+                                <button class="btn primary full" type="submit">Sign in <span>→</span></button>
+                            </form>
+                            <p class="login-help">
+                                Demo login: <strong>admin</strong> / <strong>Admin@123456</strong> ·
+                                <button type="button" id="demo-admin-btn">Quick demo sign in</button> ·
+                                <button type="button" id="reset-db-btn">Reset demo data</button>
+                            </p>
+                        ` : ''}
+
+                        ${activeTab === 'register' ? `
+                            <div class="eyebrow">NEW ADMINISTRATOR</div>
+                            <h1>Create account</h1>
+                            <p class="muted">Register a new admin login for this browser.</p>
+                            <form id="register-form" autocomplete="off">
+                                <label>Username
+                                    <input name="username" required minlength="4" maxlength="50" placeholder="e.g. manager01" autofocus>
+                                </label>
+                                <label>Password (minimum 12 characters)
+                                    <div class="pw-field">
+                                        <input type="password" name="password" required minlength="12" autocomplete="new-password">
+                                        <button type="button" class="pw-toggle js-toggle-pw" aria-label="Show password">Show</button>
+                                    </div>
+                                </label>
+                                <label>Confirm password
+                                    <div class="pw-field">
+                                        <input type="password" name="confirm_password" required minlength="12" autocomplete="new-password">
+                                        <button type="button" class="pw-toggle js-toggle-pw" aria-label="Show password">Show</button>
+                                    </div>
+                                </label>
+                                <button class="btn primary full" type="submit">Create account <span>→</span></button>
+                            </form>
+                            <p class="login-help">
+                                Already have an account? <button type="button" class="js-auth-tab" data-tab="login">Back to sign in</button>
+                            </p>
+                        ` : ''}
+
+                        ${activeTab === 'reset' ? `
+                            <div class="eyebrow">ACCOUNT RECOVERY</div>
+                            <h1>Reset password</h1>
+                            <p class="muted">Set a new password for an existing admin username.</p>
+                            <form id="reset-password-form" autocomplete="off">
+                                <label>Existing username
+                                    <input name="username" value="${escapeHtml(rememberedUser || 'admin')}" required maxlength="50" autofocus>
+                                </label>
+                                <label>New password (minimum 12 characters)
+                                    <div class="pw-field">
+                                        <input type="password" name="password" required minlength="12" autocomplete="new-password">
+                                        <button type="button" class="pw-toggle js-toggle-pw" aria-label="Show password">Show</button>
+                                    </div>
+                                </label>
+                                <label>Confirm new password
+                                    <div class="pw-field">
+                                        <input type="password" name="confirm_password" required minlength="12" autocomplete="new-password">
+                                        <button type="button" class="pw-toggle js-toggle-pw" aria-label="Show password">Show</button>
+                                    </div>
+                                </label>
+                                <button class="btn primary full" type="submit">Update password <span>→</span></button>
+                            </form>
+                            <p class="login-help">
+                                Remembered it? <button type="button" class="js-auth-tab" data-tab="login">Back to sign in</button> ·
+                                <button type="button" id="reset-db-btn">Reset demo data</button>
+                            </p>
+                        ` : ''}
                     </div>
-                    <div class="login-copy">© ${new Date().getFullYear()} ${escapeHtml(APP_NAME)}</div>
+                    <div class="login-copy">© ${new Date().getFullYear()} ${escapeHtml(hotel.hotel_name)}</div>
                 </div>
             </div>
         `;
@@ -2022,6 +2160,23 @@
     function bindEvents(route) {
         const root = document.getElementById('app-root');
 
+        root.querySelectorAll('.js-auth-tab').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                uiState.authTab = btn.getAttribute('data-tab') || 'login';
+                render();
+            });
+        });
+
+        root.querySelectorAll('.js-toggle-pw').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const field = btn.parentElement ? btn.parentElement.querySelector('input') : null;
+                if (!field) return;
+                const showing = field.type === 'text';
+                field.type = showing ? 'password' : 'text';
+                btn.textContent = showing ? 'Show' : 'Hide';
+            });
+        });
+
         const demoBtn = root.querySelector('#demo-admin-btn');
         if (demoBtn) {
             demoBtn.addEventListener('click', async () => {
@@ -2040,7 +2195,97 @@
                 }
                 setSession({ adminId: admin.id, username: admin.username });
                 setFlash('success', 'Signed in as demo administrator (admin).');
-                navigate('dashboard');
+                goAfterLogin();
+            });
+        }
+
+        const registerForm = root.querySelector('#register-form');
+        if (registerForm) {
+            registerForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const data = new FormData(registerForm);
+                const username = String(data.get('username') || '').trim();
+                const password = String(data.get('password') || '');
+                const confirm = String(data.get('confirm_password') || '');
+
+                if (!/^[A-Za-z0-9_.-]{4,50}$/.test(username)) {
+                    setFlash('error', 'Username must be 4–50 characters and use letters, numbers, dot, dash or underscore.');
+                    render();
+                    return;
+                }
+                if (password.length < 12) {
+                    setFlash('error', 'Use a password with at least 12 characters.');
+                    render();
+                    return;
+                }
+                if (password !== confirm) {
+                    setFlash('error', 'Passwords do not match.');
+                    render();
+                    return;
+                }
+
+                const db = loadDb();
+                if (db.admins.some((a) => a.username.toLowerCase() === username.toLowerCase())) {
+                    setFlash('error', 'That username already exists. Try another or reset its password.');
+                    render();
+                    return;
+                }
+
+                db.admins.push({
+                    id: db.nextIds.admins++,
+                    username,
+                    password_hash: await hashPassword(password),
+                    created_at: new Date().toISOString(),
+                    last_login_at: null
+                });
+                saveDb(db);
+                setRememberedUsername(username);
+                uiState.authTab = 'login';
+                setFlash('success', `Account "${username}" created. Sign in below.`);
+                render();
+            });
+        }
+
+        const resetPwForm = root.querySelector('#reset-password-form');
+        if (resetPwForm) {
+            resetPwForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const data = new FormData(resetPwForm);
+                const username = String(data.get('username') || '').trim();
+                const password = String(data.get('password') || '');
+                const confirm = String(data.get('confirm_password') || '');
+
+                if (!username) {
+                    setFlash('error', 'Enter an existing username.');
+                    render();
+                    return;
+                }
+                if (password.length < 12) {
+                    setFlash('error', 'Use a password with at least 12 characters.');
+                    render();
+                    return;
+                }
+                if (password !== confirm) {
+                    setFlash('error', 'Passwords do not match.');
+                    render();
+                    return;
+                }
+
+                const db = loadDb();
+                const admin = db.admins.find((a) => a.username === username);
+                if (!admin) {
+                    setFlash('error', `No admin account found for "${username}".`);
+                    render();
+                    return;
+                }
+
+                admin.password_hash = await hashPassword(password);
+                db.login_attempts = db.login_attempts.filter((a) => a.username !== username);
+                saveDb(db);
+                setRememberedUsername(username);
+                uiState.authTab = 'login';
+                setFlash('success', `Password updated for "${username}". Sign in below.`);
+                render();
             });
         }
 
@@ -2097,6 +2342,7 @@
                 const data = new FormData(loginForm);
                 const username = String(data.get('username') || '').trim();
                 const password = String(data.get('password') || '');
+                const remember = Boolean(data.get('remember'));
                 const db = loadDb();
                 const cutoff = Date.now() - 15 * 60 * 1000;
 
@@ -2124,8 +2370,9 @@
                     admin.last_login_at = new Date().toISOString();
                     db.login_attempts = db.login_attempts.filter((a) => a.username !== username);
                     saveDb(db);
+                    setRememberedUsername(remember ? username : '');
                     setSession({ adminId: admin.id, username: admin.username });
-                    navigate('dashboard');
+                    goAfterLogin();
                     return;
                 }
 
@@ -2144,7 +2391,7 @@
         if (logoutBtn) {
             logoutBtn.addEventListener('click', () => {
                 setSession(null);
-                navigate('login');
+                goAfterLogout();
             });
         }
 
@@ -2153,7 +2400,7 @@
             mobileLogoutBtn.addEventListener('click', (event) => {
                 event.preventDefault();
                 setSession(null);
-                navigate('login');
+                goAfterLogout();
             });
         }
 
@@ -2167,7 +2414,7 @@
                 setSession(null);
                 await ensureDefaultAdmin();
                 setFlash('success', 'Demo data has been reset. Sign in with admin / Admin@123456.');
-                navigate('login');
+                goAfterLogout();
             });
         }
 
@@ -2923,19 +3170,27 @@
         const route = getCurrentRoute();
         const flash = consumeFlash();
 
-        if (!admin) {
-            const effectiveRoute = route === 'setup' || (db.admins.length === 0 && route !== 'login')
-                ? 'setup'
-                : 'login';
+        const hotel = getHotelSettings(db);
 
-            if (effectiveRoute === 'setup') {
-                document.title = `Create administrator | ${APP_NAME}`;
-                root.innerHTML = renderSetupPage(db, flash);
-            } else {
-                document.title = `Admin Login | ${APP_NAME}`;
-                root.innerHTML = renderLoginPage(db, flash);
+        if (isLoginStandalonePage()) {
+            if (admin) {
+                window.location.replace('index.html#dashboard');
+                return;
             }
-            bindEvents(effectiveRoute);
+            if (route === 'register') uiState.authTab = 'register';
+            else if (route === 'reset') uiState.authTab = 'reset';
+            document.title = `Admin Login | ${hotel.hotel_name}`;
+            root.innerHTML = renderLoginPage(db, flash);
+            bindEvents('login');
+            return;
+        }
+
+        if (!admin) {
+            const target = route === 'setup' ? 'login.html#register' : 'login.html';
+            window.location.replace(target);
+            document.title = `Admin Login | ${hotel.hotel_name}`;
+            root.innerHTML = renderLoginPage(db, flash);
+            bindEvents('login');
             return;
         }
 
