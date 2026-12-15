@@ -6,8 +6,151 @@
     <title>Admin Login | Akhilesh Hotel Management</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body data-page="login">
-    <div id="app-root"></div>
+<body class="login-body split-login-body" data-page="login">
+    <div id="app-root" class="login-shell">
+        <section class="login-hero">
+            <div class="login-hero-top">
+                <div class="login-brand left-align">
+                    <span class="brand-mark large" id="hero-initials">AH</span>
+                    <div>
+                        <strong id="hero-hotel-name">Akhilesh Hotel</strong>
+                        <small id="hero-tagline">HOTEL MANAGEMENT</small>
+                    </div>
+                </div>
+                <span class="hero-pill" id="hero-location-pill">📍 Roopena Agrahara, Bommanahalli, Bangalore</span>
+                <h1>Hospitality operations, simplified.</h1>
+                <p class="hero-lead" id="hero-career-text">
+                    To deliver warm, reliable hospitality and streamlined hotel operations in Roopena Agrahara, Bangalore—combining attentive guest service, transparent billing, and modern digital management for every stay.
+                </p>
+            </div>
+
+            <div class="login-hero-features">
+                <div class="hero-feature">
+                    <span class="hero-feature-icon">▣</span>
+                    <div>
+                        <strong>Walk-ins, Reservations &amp; App Bookings</strong>
+                        <small>Track room availability, date overlaps, and automatic stay pricing.</small>
+                    </div>
+                </div>
+                <div class="hero-feature">
+                    <span class="hero-feature-icon">₹</span>
+                    <div>
+                        <strong>UPI QR Codes &amp; Printable Receipts</strong>
+                        <small>Generate scannable UPI QR payment codes, record UTRs, and print bills.</small>
+                    </div>
+                </div>
+                <div class="hero-feature">
+                    <span class="hero-feature-icon">♨</span>
+                    <div>
+                        <strong>Front Desk &amp; Restaurant Sync</strong>
+                        <small>Link guest food orders straight to room invoices and reports.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hero-foot" id="hero-address-foot">
+                Roopena Agrahara is a residential sub-locality of Bommanahalli located in the southern side of Bangalore city with excellent connectivity to Electronic City.
+            </div>
+        </section>
+
+        <section class="login-panel">
+            <div class="login-card split-card">
+                <div class="login-tabs" role="tablist">
+                    <button type="button" class="login-tab active js-auth-tab" data-tab="login">Sign in</button>
+                    <button type="button" class="login-tab js-auth-tab" data-tab="register">Create account</button>
+                    <button type="button" class="login-tab js-auth-tab" data-tab="reset">Reset password</button>
+                </div>
+
+                <div id="auth-alert"></div>
+
+                <div id="panel-login" class="auth-panel">
+                    <div class="eyebrow">WELCOME BACK</div>
+                    <h1>Admin sign in</h1>
+                    <p class="muted">Sign in to manage rooms, bookings, restaurant &amp; billing.</p>
+                    <form id="login-form" autocomplete="on">
+                        <label>Username
+                            <input name="username" id="login-username" required maxlength="50" autocomplete="username" placeholder="admin" autofocus>
+                        </label>
+                        <label>Password
+                            <div class="pw-field">
+                                <input type="password" name="password" required autocomplete="current-password" placeholder="Enter your password">
+                                <button type="button" class="pw-toggle js-toggle-pw" aria-label="Show password">Show</button>
+                            </div>
+                        </label>
+                        <div class="login-row">
+                            <label class="remember-check">
+                                <input type="checkbox" name="remember" id="login-remember"> Remember username
+                            </label>
+                            <button type="button" class="text-link js-auth-tab" data-tab="reset">Forgot password?</button>
+                        </div>
+                        <button class="btn primary full" type="submit">Sign in <span>→</span></button>
+                    </form>
+                    <p class="login-help">
+                        Demo login: <strong>admin</strong> / <strong>Admin@123456</strong> ·
+                        <button type="button" id="demo-admin-btn">Quick demo sign in</button> ·
+                        <button type="button" id="reset-db-btn">Reset demo data</button>
+                    </p>
+                </div>
+
+                <div id="panel-register" class="auth-panel hidden">
+                    <div class="eyebrow">NEW ADMINISTRATOR</div>
+                    <h1>Create account</h1>
+                    <p class="muted">Register a new admin login for this browser.</p>
+                    <form id="register-form" autocomplete="off">
+                        <label>Username
+                            <input name="username" required minlength="4" maxlength="50" placeholder="e.g. manager01">
+                        </label>
+                        <label>Password (minimum 12 characters)
+                            <div class="pw-field">
+                                <input type="password" name="password" required minlength="12" autocomplete="new-password" placeholder="Minimum 12 characters">
+                                <button type="button" class="pw-toggle js-toggle-pw" aria-label="Show password">Show</button>
+                            </div>
+                        </label>
+                        <label>Confirm password
+                            <div class="pw-field">
+                                <input type="password" name="confirm_password" required minlength="12" autocomplete="new-password" placeholder="Re-enter password">
+                                <button type="button" class="pw-toggle js-toggle-pw" aria-label="Show password">Show</button>
+                            </div>
+                        </label>
+                        <button class="btn primary full" type="submit">Create account <span>→</span></button>
+                    </form>
+                    <p class="login-help">
+                        Already have an account? <button type="button" class="js-auth-tab" data-tab="login">Back to sign in</button>
+                    </p>
+                </div>
+
+                <div id="panel-reset" class="auth-panel hidden">
+                    <div class="eyebrow">ACCOUNT RECOVERY</div>
+                    <h1>Reset password</h1>
+                    <p class="muted">Set a new password for an existing admin username.</p>
+                    <form id="reset-password-form" autocomplete="off">
+                        <label>Existing username
+                            <input name="username" id="reset-username" value="admin" required maxlength="50">
+                        </label>
+                        <label>New password (minimum 12 characters)
+                            <div class="pw-field">
+                                <input type="password" name="password" required minlength="12" autocomplete="new-password" placeholder="Minimum 12 characters">
+                                <button type="button" class="pw-toggle js-toggle-pw" aria-label="Show password">Show</button>
+                            </div>
+                        </label>
+                        <label>Confirm new password
+                            <div class="pw-field">
+                                <input type="password" name="confirm_password" required minlength="12" autocomplete="new-password" placeholder="Re-enter password">
+                                <button type="button" class="pw-toggle js-toggle-pw" aria-label="Show password">Show</button>
+                            </div>
+                        </label>
+                        <button class="btn primary full" type="submit">Update password <span>→</span></button>
+                    </form>
+                    <p class="login-help">
+                        Remembered it? <button type="button" class="js-auth-tab" data-tab="login">Back to sign in</button> ·
+                        <button type="button" id="reset-db-btn-2">Reset demo data</button>
+                    </p>
+                </div>
+
+                <div class="login-copy split-copy" id="login-footer-copy">© 2026 Akhilesh Hotel Management</div>
+            </div>
+        </section>
+    </div>
     <script src="script.js"></script>
 </body>
 </html>

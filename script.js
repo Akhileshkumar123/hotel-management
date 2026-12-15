@@ -1052,6 +1052,58 @@
         `;
     }
 
+    function syncStandaloneLoginDom(db, flash) {
+        const hotel = getHotelSettings(db);
+        const activeTab = uiState.authTab || 'login';
+        const rememberedUser = getRememberedUsername();
+
+        const setText = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        };
+
+        setText('hero-initials', getHotelInitials(hotel.hotel_name));
+        setText('hero-hotel-name', hotel.hotel_name);
+        setText('hero-tagline', hotel.tagline || 'HOTEL MANAGEMENT');
+        setText('hero-location-pill', `📍 ${hotel.address || 'Roopena Agrahara, Bommanahalli, Bangalore'}`);
+        setText('hero-career-text', hotel.career_objective || DEFAULT_HOTEL_SETTINGS.career_objective);
+        setText('hero-address-foot', hotel.location_description || DEFAULT_HOTEL_SETTINGS.location_description);
+        setText('login-footer-copy', `© ${new Date().getFullYear()} ${hotel.hotel_name}`);
+
+        const alertEl = document.getElementById('auth-alert');
+        if (alertEl) {
+            alertEl.innerHTML = renderFlash(flash);
+        }
+
+        const loginUsername = document.getElementById('login-username');
+        const loginRemember = document.getElementById('login-remember');
+        if (loginUsername && !loginUsername.value && rememberedUser) {
+            loginUsername.value = rememberedUser;
+        }
+        if (loginRemember) {
+            loginRemember.checked = Boolean(rememberedUser);
+        }
+        const resetUsername = document.getElementById('reset-username');
+        if (resetUsername && rememberedUser) {
+            resetUsername.value = rememberedUser;
+        }
+
+        document.querySelectorAll('.js-auth-tab[data-tab]').forEach((btn) => {
+            if (btn.closest('.login-tabs')) {
+                btn.classList.toggle('active', btn.getAttribute('data-tab') === activeTab);
+            }
+        });
+
+        const panels = {
+            login: document.getElementById('panel-login'),
+            register: document.getElementById('panel-register'),
+            reset: document.getElementById('panel-reset')
+        };
+        Object.entries(panels).forEach(([key, el]) => {
+            if (el) el.classList.toggle('hidden', key !== activeTab);
+        });
+    }
+
     function renderDashboard(db, admin) {
         const today = toLocalDateStr();
         const activeRooms = db.rooms.filter((r) => r.status === 'active').length;
@@ -2159,6 +2211,10 @@
 
     function bindEvents(route) {
         const root = document.getElementById('app-root');
+        if (isLoginStandalonePage()) {
+            if (root.dataset.authBound === '1') return;
+            root.dataset.authBound = '1';
+        }
 
         root.querySelectorAll('.js-auth-tab').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -2240,6 +2296,9 @@
                 });
                 saveDb(db);
                 setRememberedUsername(username);
+                const loginUsername = document.getElementById('login-username');
+                if (loginUsername) loginUsername.value = username;
+                registerForm.reset();
                 uiState.authTab = 'login';
                 setFlash('success', `Account "${username}" created. Sign in below.`);
                 render();
@@ -2283,6 +2342,9 @@
                 db.login_attempts = db.login_attempts.filter((a) => a.username !== username);
                 saveDb(db);
                 setRememberedUsername(username);
+                const loginUsername = document.getElementById('login-username');
+                if (loginUsername) loginUsername.value = username;
+                resetPwForm.reset();
                 uiState.authTab = 'login';
                 setFlash('success', `Password updated for "${username}". Sign in below.`);
                 render();
@@ -2404,8 +2466,7 @@
             });
         }
 
-        const resetDbBtn = root.querySelector('#reset-db-btn');
-        if (resetDbBtn) {
+        root.querySelectorAll('#reset-db-btn, #reset-db-btn-2').forEach((resetDbBtn) => {
             resetDbBtn.addEventListener('click', async () => {
                 if (!window.confirm('Reset all rooms, bookings, customers, restaurant orders, invoices and admin accounts back to initial demo data?')) {
                     return;
@@ -2416,7 +2477,7 @@
                 setFlash('success', 'Demo data has been reset. Sign in with admin / Admin@123456.');
                 goAfterLogout();
             });
-        }
+        });
 
         const dashNewBookingBtn = root.querySelector('#dash-new-booking-btn');
         if (dashNewBookingBtn) {
@@ -3180,7 +3241,7 @@
             if (route === 'register') uiState.authTab = 'register';
             else if (route === 'reset') uiState.authTab = 'reset';
             document.title = `Admin Login | ${hotel.hotel_name}`;
-            root.innerHTML = renderLoginPage(db, flash);
+            syncStandaloneLoginDom(db, flash);
             bindEvents('login');
             return;
         }
